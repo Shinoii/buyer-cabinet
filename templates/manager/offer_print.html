@@ -1,0 +1,83 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ document.title }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=11">
+  <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=2">
+</head>
+<body class="manager-body">
+  <div class="manager-offer-actions-bar">
+    <a class="button button-secondary" href="{% url 'manager_portal:request_detail' managed_request.number %}">← Вернуться к заявке</a>
+    <button class="button button-primary" type="button" onclick="window.print()">Печать / Сохранить PDF</button>
+  </div>
+  <main class="manager-offer-page">
+    <header>
+      <div>
+        <div class="eyebrow">КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ</div>
+        <h1>{{ document.title }}</h1>
+        <div class="manager-offer-meta" style="text-align:left">Номер: {{ document.number }}<br>Редакция: {{ offer_revision }}<br>Дата: {{ document.created_at|date:"d.m.Y" }}</div>
+      </div>
+      <div class="manager-offer-meta">
+        <strong>ЗАЯВКА №{{ managed_request.number }}</strong><br>
+        {{ managed_request.get_request_type_display }}<br>
+        Действительно для ознакомления в рамках демонстрации
+      </div>
+    </header>
+
+    <section class="manager-offer-customer">
+      <strong>Покупатель / плательщик</strong>
+      <p>{{ managed_request.customer_name }}</p>
+      <p>ИНН: {{ managed_request.customer_inn|default:"не указан" }} · КПП: {{ managed_request.customer_kpp|default:"не указан" }}</p>
+      <p>{{ managed_request.customer_address|default:"Адрес не указан" }}</p>
+      <p>{{ managed_request.customer_email|default:"Электронная почта не указана" }}</p>
+    </section>
+
+    <h2>Подобранные товарные позиции</h2>
+    <div class="manager-offer-table-wrap">
+      <table class="manager-offer-table">
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Запрошенный товар</th>
+            <th>Предложенный товар</th>
+            <th>Запрошено</th>
+            <th>К поставке</th>
+            <th>Цена</th>
+            <th>Сумма</th>
+            <th>Отгрузка</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.position_number }}</td>
+              <td>{{ item.customer_name }}</td>
+              <td>{{ item.supplier_name }}{% if item.supplier_sku %}<br><small>Артикул: {{ item.supplier_sku }}</small>{% endif %}</td>
+              <td>{{ item.quantity|floatformat:"-3" }} {{ item.unit }}</td>
+              <td>{{ item.supplier_quantity_display|floatformat:"-3" }} {{ item.unit }}</td>
+              <td>{{ item.unit_price_label|default:"—" }}</td>
+              <td>{{ item.line_total_label|default:"—" }}</td>
+              <td>{{ item.shipping_eta|default:"Не уточнён" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8">Подобранных позиций пока нет.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="manager-offer-total"><span>Предварительная стоимость</span><span>{{ amount_label|default:"Уточняется" }}</span></div>
+    {% if managed_request.matched_items < managed_request.total_items %}
+      <div class="manager-offer-note">
+        Подобрано {{ managed_request.matched_items }} из {{ managed_request.total_items }} позиций. Неподобранные позиции не включены в стоимость. Покупатель может согласовать частичное оформление либо дождаться завершения подбора.
+      </div>
+    {% endif %}
+    <div class="manager-offer-note">
+      Документ сформирован в демонстрационном кабинете. Цены, сроки и реквизиты являются учебными. Документ не предназначен для оплаты и не является публичной офертой.
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends "manager/base.html" %}
+{% load cabinet_format %}
+
+{% block title %}{% if scope == 'mine' %}Мои заявки{% else %}Все заявки{% endif %} · Кабинет менеджера{% endblock %}
+{% block topbar_label %}{% if scope == 'mine' %}Мои заявки{% else %}Все заявки{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-heading manager-page-heading">
+  <div><div class="eyebrow">УПРАВЛЕНИЕ ЗАЯВКАМИ</div><h1>{% if scope == 'mine' %}Мои заявки{% else %}Все заявки{% endif %}</h1><p class="page-lead">Просматривайте свободные заявки и заявки, закреплённые за сотрудниками.</p></div>
+  <div class="heading-meta"><span class="heading-meta-dot"></span> {{ page_obj.paginator.count }} заявок</div>
+</div>
+
+<div class="manager-scope-tabs">
+  <a class="{% if scope == 'all' %}is-active{% endif %}" href="{% url 'manager_portal:request_list' %}">Все заявки</a>
+  <a class="{% if scope == 'free' %}is-active{% endif %}" href="{% url 'manager_portal:request_list' %}?scope=free">Свободные <span>{{ free_request_count }}</span></a>
+  <a class="{% if scope == 'mine' %}is-active{% endif %}" href="{% url 'manager_portal:my_requests' %}">Мои заявки</a>
+  <a class="{% if scope == 'others' %}is-active{% endif %}" href="{% url 'manager_portal:request_list' %}?scope=others">Другие менеджеры</a>
+</div>
+
+<section class="panel manager-filter-panel">
+  <form method="get" class="manager-filters-form">
+    {% if scope != 'all' %}<input type="hidden" name="scope" value="{{ scope }}">{% endif %}
+    <div class="manager-filter-search"><label for="manager-q">Поиск по заявке или покупателю</label><input id="manager-q" type="search" name="q" value="{{ request.GET.q }}" placeholder="№ заявки, название организации"></div>
+    <div><label for="manager-stage">Этап обработки</label><select id="manager-stage" name="stage">{% for value,label in stage_filters %}<option value="{{ value }}" {% if request.GET.stage == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="manager-payment">Оплата</label><select id="manager-payment" name="payment">{% for value,label in payment_filters %}<option value="{{ value }}" {% if request.GET.payment == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="manager-owner">Ответственный</label><select id="manager-owner" name="manager"><option value="">Все менеджеры</option><option value="free" {% if request.GET.manager == 'free' %}selected{% endif %}>Не назначен</option>{% for employee in managers %}<option value="{{ employee.slug }}" {% if request.GET.manager == employee.slug %}selected{% endif %}>{{ employee.full_name }}</option>{% endfor %}</select></div>
+    <div><label for="manager-sort">Сортировка</label><select id="manager-sort" name="sort">{% for value,label in sort_options %}<option value="{{ value }}" {% if current_sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="manager-filter-amount"><label>Сумма, ₽</label><div><input type="number" step="0.01" min="0" name="amount_min" value="{{ request.GET.amount_min }}" placeholder="От"><input type="number" step="0.01" min="0" name="amount_max" value="{{ request.GET.amount_max }}" placeholder="До"></div></div>
+    <div><label for="manager-date-from">Дата создания от</label><input id="manager-date-from" type="date" name="date_from" value="{{ request.GET.date_from }}"></div>
+    <div><label for="manager-date-to">Дата создания до</label><input id="manager-date-to" type="date" name="date_to" value="{{ request.GET.date_to }}"></div>
+    <label class="manager-priority-toggle"><input type="checkbox" name="prioritize" value="1" {% if prioritize %}checked{% endif %}><span>Сначала требуют внимания</span></label>
+    <div class="manager-filter-actions"><button class="button button-primary" type="submit">Применить фильтры</button><a class="button button-secondary" href="{% url 'manager_portal:request_list' %}{% if scope != 'all' %}?scope={{ scope }}{% endif %}">Сбросить</a></div>
+  </form>
+</section>
+
+<section class="panel manager-requests-panel">
+  <div class="panel-heading"><div><h2>Реестр заявок</h2><p>Свободные заявки можно взять в работу. Закреплённые доступны другим менеджерам только для просмотра.</p></div><span class="subtle-counter">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages|default:1 }}</span></div>
+  <div class="manager-table-wrap"><table class="manager-table manager-requests-table"><thead><tr><th>ЗАЯВКА</th><th>ПОКУПАТЕЛЬ</th><th>ЭТАП / ОПЛАТА</th><th>ПОЗИЦИИ</th><th>ОТВЕТСТВЕННЫЙ</th><th>СУММА</th><th></th></tr></thead><tbody>
+  {% for item in requests %}
+    <tr>
+      <td><a class="manager-number-link" href="{% url 'manager_portal:request_detail' item.number %}">№{{ item.number }}</a><small>{{ item.created_at|date:"d.m.Y" }}</small>{% if item.parent_number %}<small>Основана на №{{ item.parent_number }}</small>{% endif %}</td>
+      <td><strong>{{ item.customer_name }}</strong><small>{{ item.get_request_type_display }}</small></td>
+      <td><span class="status-pill {% if item.stage == 'invoice_issued' or item.stage == 'shipped' or item.stage == 'delivered' %}status-pill-blue{% elif item.stage == 'decision_required' or item.stage == 'matching' or item.payment_status == 'pending' %}status-pill-amber{% else %}status-pill-neutral{% endif %}"><span></span>{{ item.get_stage_display }}</span><small class="manager-payment-label">{{ item.get_payment_status_display }}</small>{% if item.needs_attention %}<span class="manager-attention-label">Требует внимания</span>{% endif %}</td>
+      <td><strong>{{ item.matched_items }}/{{ item.total_items }}</strong><div class="manager-progress"><span style="width:{{ item.progress_percent }}%"></span></div></td>
+      <td>{% if item.responsible_manager %}<span class="manager-owner"><span class="manager-owner-avatar">{{ item.responsible_manager.initials }}</span>{{ item.responsible_manager.full_name }}</span>{% else %}<span class="manager-free-label">Свободна</span>{% endif %}</td>
+      <td class="manager-amount-cell">{% if item.amount_label %}{{ item.amount_label }}{% else %}<span class="muted-text">Уточняется</span>{% endif %}</td>
+      <td><a class="icon-action" href="{% url 'manager_portal:request_detail' item.number %}" aria-label="Открыть заявку">→</a></td>
+    </tr>
+  {% empty %}<tr><td colspan="7"><div class="manager-empty-state">По выбранным условиям заявки не найдены.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if page_obj.paginator.num_pages > 1 %}<nav class="manager-pagination" aria-label="Страницы заявок">{% if page_obj.has_previous %}<a href="?{% for key,value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">←</a>{% endif %}{% for link in page_links %}<a class="{% if link.number == page_obj.number %}is-active{% endif %}" href="?{{ link.query }}">{{ link.number }}</a>{% endfor %}{% if page_obj.has_next %}<a href="?{% for key,value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value|urlencode }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">→</a>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}

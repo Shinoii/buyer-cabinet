@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load cabinet_format %}
+
+{% block title %}Документы · Кабинет покупателя{% endblock %}
+{% block topbar_label %}Документы{% endblock %}
+
+{% block content %}
+<div class="page-heading page-heading-list">
+  <div>
+    <div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <h1>Документы</h1>
+    <p class="page-lead">Все документы, доступные в вашем кабинете: счета и документы по дополнительным заявкам.</p>
+  </div>
+  <div class="page-heading-actions">
+    <details class="stats-customizer" data-stats-customizer>
+      <summary class="stats-customizer-summary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>Настроить вид</span>
+        <svg class="stats-customizer-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="stats-customizer-panel">
+        <div class="stats-customizer-heading">
+          <strong>Отображение показателей</strong>
+          <span>Выберите, какие карточки показывать в реестре документов.</span>
+        </div>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="documents" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Всего документов</strong><small>Количество доступных документов</small></span>
+        </label>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="invoices" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Счета на оплату</strong><small>Количество доступных счетов</small></span>
+        </label>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="supplementary" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Дополнительные заявки</strong><small>Количество связанных дополнительных заявок</small></span>
+        </label>
+        <div class="stats-customizer-footer">
+          <p class="stats-customizer-note">Настройка сохраняется отдельно от страницы заявок.</p>
+          <button class="stats-customizer-reset" type="button" data-dashboard-show-all>Показать все</button>
+        </div>
+      </div>
+    </details>
+    <div class="heading-meta"><span class="heading-meta-dot"></span> Учебный аккаунт</div>
+  </div>
+</div>
+
+<section class="stats-grid documents-stats" aria-label="Сводка по документам" data-dashboard-stats data-dashboard-preference-key="buyer-cabinet-document-cards-v1" data-visible-count="3">
+  <article class="stat-card" data-dashboard-card="documents">
+    <div class="stat-topline"><span>Всего документов</span><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 12h6M9 16h6"/></svg></span></div>
+    <div class="stat-value">{{ document_count }}</div>
+    <div class="stat-caption">Доступны для просмотра</div>
+  </article>
+  <article class="stat-card" data-dashboard-card="invoices">
+    <div class="stat-topline"><span>Счета на оплату</span><span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 10h17M7.5 15h3"/></svg></span></div>
+    <div class="stat-value">{{ invoice_count }}</div>
+    <div class="stat-caption">PDF-документы</div>
+  </article>
+  <article class="stat-card" data-dashboard-card="supplementary">
+    <div class="stat-topline"><span>Дополнительные заявки</span><span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></div>
+    <div class="stat-value">{{ supplementary_document_count }}</div>
+    <div class="stat-caption">Карточки дополнительных заявок</div>
+  </article>
+</section>
+<p class="stats-hidden-hint" data-dashboard-empty hidden>Все показатели скрыты. Откройте «Настроить вид», чтобы вернуть нужные карточки.</p>
+
+<section class="panel documents-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Реестр документов</h2>
+      <p>Ищите документы по номеру, заявке, типу или дате. Открывайте PDF в браузере либо скачивайте файл.</p>
+    </div>
+    <span class="subtle-counter">{{ document_count }} {{ document_count|russian_plural:"документ,документа,документов" }}</span>
+  </div>
+
+  <details class="request-filter-dropdown documents-filter-dropdown" {% if has_active_filters %}open{% endif %}>
+    <summary class="request-filter-summary">
+      <span class="request-filter-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></span>
+      <span class="request-filter-summary-copy"><strong>Фильтры и сортировка</strong><small>Поиск, тип документа, номер заявки, дата, сумма и порядок документов</small></span>
+      {% if has_active_filters %}<span class="request-filter-applied">Параметры применены</span>{% endif %}
+      <svg class="request-filter-summary-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <form class="documents-filter-form" method="get" action="{% url 'cabinet:document_list' %}">
+    <div class="documents-filter-grid">
+      <div class="document-filter-field document-search-field">
+        <label for="document-query">Поиск по документу или заявке</label>
+        <input id="document-query" type="search" name="q" value="{{ filter_values.q }}" placeholder="Например, DEMO-853933 или 853933" autocomplete="off">
+      </div>
+      <div class="document-filter-field">
+        <label for="document-type">Тип документа</label>
+        <select id="document-type" name="type">
+          {% for value, label in document_type_options %}
+            <option value="{{ value }}" {% if filter_values.type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="document-filter-field">
+        <label for="document-order-number">Номер заказа / заявки</label>
+        <input id="document-order-number" type="search" name="order_number" value="{{ filter_values.order_number }}" placeholder="Например, 853933">
+      </div>
+      <div class="document-filter-field">
+        <label for="document-number">Номер документа</label>
+        <input id="document-number" type="search" name="document_number" value="{{ filter_values.document_number }}" placeholder="Например, DEMO-853933">
+      </div>
+      <div class="document-filter-field document-date-field">
+        <label for="document-date-from">Дата документа</label>
+        <div class="document-range-inputs">
+          <input id="document-date-from" type="date" name="date_from" value="{{ filter_values.date_from }}" aria-label="Дата документа от">
+          <input type="date" name="date_to" value="{{ filter_values.date_to }}" aria-label="Дата документа до">
+        </div>
+      </div>
+      <div class="document-filter-field">
+        <label for="document-sort">Сортировка</label>
+        <select id="document-sort" name="sort">
+          {% for value, label in document_sort_options %}
+            <option value="{{ value }}" {% if filter_values.sort == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="document-filter-field document-amount-field">
+        <label>Сумма документа, ₽</label>
+        <div class="document-range-inputs">
+          <input type="number" name="amount_min" value="{{ filter_values.amount_min }}" min="0" step="0.01" placeholder="От" aria-label="Минимальная сумма">
+          <input type="number" name="amount_max" value="{{ filter_values.amount_max }}" min="0" step="0.01" placeholder="До" aria-label="Максимальная сумма">
+        </div>
+      </div>
+    </div>
+    <div class="documents-filter-actions">
+      <span class="document-filter-hint">
+        {% if date_range_invalid %}
+          <strong class="request-filter-error">Проверьте даты: начальная дата должна быть раньше конечной.</strong>
+        {% elif amount_range_invalid %}
+          <strong class="request-filter-error">Минимальная сумма не может быть больше максимальной.</strong>
+        {% else %}
+          В реестре отображаются только доступные документы. Ожидаемые предложения и ещё не выставленные счета появятся после оформления.
+        {% endif %}
+      </span>
+      <div class="document-filter-buttons">
+        {% if has_active_filters %}<a class="request-filter-reset" href="{% url 'cabinet:document_list' %}">Сбросить фильтры</a>{% endif %}
+        <button class="button button-primary request-filter-submit" type="submit">Применить</button>
+      </div>
+    </div>
+    </form>
+  </details>
+
+  <div class="documents-results-bar" aria-live="polite">
+    <span>Показано <strong>{{ page_start }}–{{ page_end }}</strong> из <strong>{{ filtered_document_count }}</strong></span>
+    {% if has_active_filters %}<span class="requests-filter-active">Фильтры и сортировка применены</span>{% endif %}
+  </div>
+
+  <div class="document-list-header" aria-hidden="true">
+    <span>ДОКУМЕНТ</span><span>ЗАЯВКА / ЗАКАЗ</span><span>ДАТА</span><span>СУММА</span><span>ФАЙЛ</span><span></span>
+  </div>
+
+  {% for document in document_rows %}
+    <article class="document-registry-row">
+      <div class="document-registry-main">
+        <span class="document-type-icon {% if document.kind == 'invoice' %}document-type-icon-invoice{% else %}document-type-icon-request{% endif %}">{% if document.kind == 'invoice' %}PDF{% else %}ЗАЯВКА{% endif %}</span>
+        <div class="document-registry-copy">
+          <strong>{{ document.kind_label }}</strong>
+          <span>№ {{ document.number }}</span>
+          <small>{{ document.description }}</small>
+        </div>
+      </div>
+      <div class="document-registry-order">
+        <strong>№ {{ document.order_number }}</strong>
+        {% if document.parent_number != document.order_number %}<span>Исходная заявка № {{ document.parent_number }}</span>{% endif %}
+      </div>
+      <div class="document-registry-date">{{ document.date_label }}<small>{{ document.date_note }}</small></div>
+      <div class="document-registry-amount">
+        {% if document.amount_available %}<strong>{{ document.amount_kopecks|rubles }}</strong>{% else %}<span>Не предусмотрена</span>{% endif %}
+      </div>
+      <div class="document-registry-format">{{ document.format_label }}</div>
+      <div class="document-registry-actions">
+        {% if document.kind == "invoice" %}
+          <a class="button button-secondary button-small" href="{{ document.view_url }}" target="_blank" rel="noopener">Просмотреть</a>
+          <a class="document-download-link" href="{{ document.download_url }}" download>Скачать</a>
+        {% else %}
+          <a class="button button-secondary button-small" href="{{ document.view_url }}">Открыть</a>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="documents-empty-state">
+      <span class="requests-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 12h6M9 16h6"/></svg></span>
+      <strong>Документы не найдены</strong>
+      <p>Измените параметры поиска или сбросьте фильтры. Новые документы появятся здесь после оформления заявки.</p>
+      <a href="{% url 'cabinet:document_list' %}">Сбросить фильтры</a>
+    </div>
+  {% endfor %}
+
+  {% if paginator.num_pages > 1 %}
+    <nav class="requests-pagination" aria-label="Страницы реестра документов">
+      {% if page_obj.has_previous %}<a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Предыдущая страница">‹</a>{% else %}<span class="pagination-arrow is-disabled" aria-hidden="true">‹</span>{% endif %}
+      {% for page_number in paginator.page_range %}<a class="pagination-page{% if page_obj.number == page_number %} is-current{% endif %}" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_number }}" {% if page_obj.number == page_number %}aria-current="page"{% endif %}>{{ page_number }}</a>{% endfor %}
+      {% if page_obj.has_next %}<a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Следующая страница">›</a>{% else %}<span class="pagination-arrow is-disabled" aria-hidden="true">›</span>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+
+<div class="documents-footnote"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> Учебные документы содержат вымышленные реквизиты и не предназначены для реальных платежей. Даты, помеченные в данных как демонстрационные, используются только для проверки фильтров.</div>
+{% endblock %}

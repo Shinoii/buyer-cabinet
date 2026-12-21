@@ -1,0 +1,77 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>{% block title %}Кабинет менеджера{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=11">
+  <link rel="stylesheet" href="{% static 'css/manager.css' %}?v=2">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="manager-body">
+<div class="app-shell manager-shell">
+  <aside class="sidebar manager-sidebar" id="sidebar">
+    <a class="brand" href="{% url 'manager_portal:dashboard' %}" aria-label="Рабочий стол менеджера">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span class="brand-copy"><strong>Снабжение</strong><small>КАБИНЕТ МЕНЕДЖЕРА</small></span>
+    </a>
+    <div class="sidebar-section-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <nav class="main-nav" aria-label="Навигация менеджера">
+      <a class="nav-link {% if active_page == 'dashboard' %}is-active{% endif %}" href="{% url 'manager_portal:dashboard' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span>Рабочий стол</span>
+      </a>
+      <a class="nav-link {% if active_page == 'requests' %}is-active{% endif %}" href="{% url 'manager_portal:request_list' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+        <span>Все заявки</span><span class="nav-count">{{ free_request_count|default:0 }}</span>
+      </a>
+      <a class="nav-link {% if active_page == 'my_requests' %}is-active{% endif %}" href="{% url 'manager_portal:my_requests' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20a8 8 0 0 1 16 0"/></svg>
+        <span>Мои заявки</span>
+      </a>
+      <a class="nav-link {% if active_page == 'documents' %}is-active{% endif %}" href="{% url 'manager_portal:document_list' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 12h6M9 16h6"/></svg>
+        <span>Документы</span>
+      </a>
+      <a class="nav-link {% if active_page == 'history' %}is-active{% endif %}" href="{% url 'manager_portal:history' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7L3.5 8.5"/><path d="M3.5 4.5v4h4M12 7v5l3 2"/></svg>
+        <span>История действий</span>
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card manager-sidebar-note">
+        <span class="help-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.1 1.7c-1.1 1-1.8 1.2-1.8 2.8M12 17.2h.01"/></svg></span>
+        <strong>Работа с заявками</strong>
+        <p>Закрепляйте свободные заявки за собой и ведите их до отгрузки.</p>
+      </div>
+      <div class="sidebar-footnote">Демонстрационный кабинет<br>Данные вымышленные</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu-button" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="sidebar" data-menu-toggle>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="topbar-context"><span class="topbar-context-label">Кабинет менеджера</span><span class="topbar-separator">/</span><span>{% block topbar_label %}Рабочий стол{% endblock %}</span></div>
+      <div class="topbar-right">
+        <span class="demo-indicator"><span></span> ДЕМО-РЕЖИМ</span>
+        {% if current_manager %}
+          <form method="post" action="{% url 'manager_portal:change_manager' %}" class="manager-switch-form">{% csrf_token %}<button class="manager-profile-button" type="submit" title="Сменить демонстрационного менеджера"><span class="user-avatar">{{ current_manager.initials }}</span><span>{{ current_manager.full_name }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button></form>
+        {% endif %}
+      </div>
+    </header>
+    <main class="page-content manager-page-content">
+      {% if messages %}<div class="manager-messages">{% for message in messages %}<div class="manager-message manager-message-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="page-footer"><span>© Рабочее пространство менеджера</span><span>Демонстрационный интерфейс · Все данные учебные</span></footer>
+  </div>
+</div>
+<div class="mobile-overlay" data-menu-overlay></div>
+<script src="{% static 'js/app.js' %}?v=11" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

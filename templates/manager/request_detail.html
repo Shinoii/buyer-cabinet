@@ -1,0 +1,117 @@
+{% extends "manager/base.html" %}
+{% load cabinet_format manager_format %}
+
+{% block title %}Заявка №{{ managed_request.number }} · Кабинет менеджера{% endblock %}
+{% block topbar_label %}Заявка №{{ managed_request.number }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs manager-breadcrumbs"><a href="{% url 'manager_portal:request_list' %}">Все заявки</a><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><span>Заявка №{{ managed_request.number }}</span></div>
+<div class="page-heading manager-page-heading manager-detail-heading">
+  <div><div class="eyebrow">КАРТОЧКА ЗАЯВКИ · {% if managed_request.request_type == 'supplementary' %}ДОПОЛНИТЕЛЬНАЯ{% else %}ОСНОВНАЯ{% endif %}</div><h1>Заявка №{{ managed_request.number }}</h1><p class="page-lead">{{ managed_request.customer_name }} · создана {{ managed_request.created_at|date:"d.m.Y" }}</p></div>
+  <a class="button button-secondary" href="{% url 'manager_portal:request_list' %}">← К списку заявок</a>
+</div>
+
+{% if can_claim %}
+  <section class="manager-claim-banner"><div><strong>Заявка свободна и ожидает менеджера</strong><p>Вы можете закрепить её за собой и начать обработку. После назначения другие менеджеры смогут просматривать заявку, но не изменять её.</p></div><form method="post" action="{% url 'manager_portal:claim' managed_request.number %}">{% csrf_token %}<button class="button button-primary" type="submit">Взять в работу</button></form></section>
+{% elif is_read_only %}
+  <section class="manager-readonly-banner"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><strong>Заявка закреплена за другим менеджером</strong><p>Ответственный: {{ managed_request.responsible_manager.full_name }}. Вы можете просматривать данные и историю, но изменять заявку может только её ответственный менеджер.</p></div></section>
+{% else %}
+  <section class="manager-owner-banner"><span class="manager-owner-avatar">{{ current_manager.initials }}</span><div><strong>Вы ответственный менеджер</strong><p>Заявка закреплена за вами. Вы можете редактировать позиции и управлять дальнейшей обработкой.</p></div><span class="manager-owner-check">✓</span></section>
+{% endif %}
+
+<section class="manager-detail-summary stats-grid">
+  <article class="stat-card"><div class="stat-topline"><span>Подобрано позиций</span><span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span></div><div class="stat-value">{{ managed_request.matched_items }}<span class="stat-denominator"> / {{ managed_request.total_items }}</span></div><div class="manager-progress"><span style="width:{{ managed_request.progress_percent }}%"></span></div></article>
+  <article class="stat-card"><div class="stat-topline"><span>Стоимость подобранных</span><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span></div><div class="stat-value stat-value-compact">{% if total_amount_label %}{{ total_amount_label }}{% else %}Уточняется{% endif %}</div><div class="stat-caption">Не включает неподобранные позиции</div></article>
+  <article class="stat-card"><div class="stat-topline"><span>Оплата</span><span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24"><path d="M4 6h16v13H4zM4 10h16M8 15h3"/></svg></span></div><div class="stat-value status-summary-value">{{ managed_request.get_payment_status_display }}</div><div class="stat-caption">Отдельно от этапа обработки</div></article>
+</section>
+
+<nav class="manager-detail-tabs" aria-label="Разделы заявки"><a href="#overview">Обзор</a><a href="#products">Товары <span>{{ managed_request.total_items }}</span></a><a href="#offer">Предложение</a><a href="#billing">Счета и оплата</a><a href="#shipment">Отгрузка</a><a href="#documents">Документы</a><a href="#history">История</a></nav>
+
+<section class="panel manager-detail-section" id="overview">
+  <div class="panel-heading"><div><h2>Информация о покупателе</h2><p>Реквизиты и контактные данные из заявки</p></div><span class="subtle-counter">Заявка {{ managed_request.number }}</span></div>
+  <div class="manager-customer-grid"><div><span>ПОКУПАТЕЛЬ</span><strong>{{ managed_request.customer_name }}</strong></div><div><span>ИНН / КПП</span><strong>{{ managed_request.customer_inn|default:"Не указано" }} / {{ managed_request.customer_kpp|default:"Не указано" }}</strong></div><div><span>ЭЛЕКТРОННАЯ ПОЧТА</span><strong>{{ managed_request.customer_email|default:"Не указана" }}</strong></div><div><span>АДРЕС</span><strong>{{ managed_request.customer_address|default:"Не указан" }}</strong></div></div>
+  {% if can_edit and managed_request.stage == 'submitted' %}<div class="manager-stage-action"><div><strong>Заявка ожидает первичной проверки</strong><p>Проверьте реквизиты, состав и характеристики позиций перед подбором.</p></div><form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}">{% csrf_token %}<input type="hidden" name="action" value="start_check"><button class="button button-primary" type="submit">Начать проверку</button></form></div>{% elif can_edit and managed_request.stage == 'checking' %}<div class="manager-stage-action"><div><strong>Проверка завершена?</strong><p>После проверки исходных данных можно перейти к подбору товаров поставщиков.</p></div><form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}">{% csrf_token %}<input type="hidden" name="action" value="start_matching"><button class="button button-primary" type="submit">Перейти к подбору</button></form></div>{% endif %}
+</section>
+
+<section class="panel manager-detail-section" id="products">
+  <div class="panel-heading"><div><h2>Товарные позиции</h2><p>Исходный запрос покупателя и выбранный товар поставщика</p></div><span class="subtle-counter">{{ managed_request.matched_items }} / {{ managed_request.total_items }} подобрано</span></div>
+  <div class="manager-product-list">
+    {% for item in items %}
+      <article class="manager-product-card {% if item.status == 'pending' %}is-pending{% endif %}">
+        <div class="manager-product-heading"><span class="manager-position-number">{{ item.position_number|stringformat:"02d" }}</span><div class="manager-product-names"><span>ИСХОДНАЯ ПОЗИЦИЯ ПОКУПАТЕЛЯ</span><strong>{{ item.customer_name }}</strong></div><span class="status-pill {% if item.status == 'matched' %}status-pill-green{% else %}status-pill-amber{% endif %}"><span></span>{{ item.get_status_display }}</span></div>
+        {% if item.status == 'matched' %}
+          <div class="manager-matched-product"><div><span>ТОВАР ПОСТАВЩИКА</span><strong>{{ item.supplier_name }}</strong><small>Артикул: {{ item.supplier_sku|default:"Не указан" }}</small></div><div><span>ПО ЗАЯВКЕ</span><strong>{{ item.quantity|floatformat:"-3" }} {{ item.unit }}</strong></div><div><span>К ПОСТАВКЕ</span><strong>{{ item.supplier_quantity_display|floatformat:"-3" }} {{ item.unit }}</strong></div><div><span>ЦЕНА ЗА ЕД.</span><strong>{{ item.unit_price_label|default:"—" }}</strong></div><div><span>СУММА</span><strong class="manager-product-total">{{ item.line_total_label|default:"—" }}</strong></div><div><span>ОТГРУЗКА</span><strong>{{ item.shipping_eta|default:"Не уточнено" }}</strong></div></div>
+        {% endif %}
+        {% if can_edit and managed_request.stage == 'matching' or can_edit and managed_request.stage == 'checking' or can_edit and managed_request.stage == 'submitted' %}
+          <details class="manager-product-editor" {% if item.status == 'pending' %}open{% endif %}><summary>{% if item.status == 'matched' %}Изменить подобранный товар{% else %}Подобрать товар поставщика{% endif %}</summary>
+            <form method="post" action="{% url 'manager_portal:save_item' managed_request.number item.id %}" class="manager-product-form">{% csrf_token %}
+              <div><label for="supplier-{{ item.id }}">Товар поставщика</label><input id="supplier-{{ item.id }}" name="supplier_name" required value="{{ item.supplier_name }}" placeholder="Наименование товара"></div>
+              <div><label for="sku-{{ item.id }}">Артикул</label><input id="sku-{{ item.id }}" name="supplier_sku" value="{{ item.supplier_sku }}" placeholder="Артикул поставщика"></div>
+              <div><label for="qty-{{ item.id }}">Количество к поставке</label><input id="qty-{{ item.id }}" name="supplier_quantity" type="number" min="0.001" step="0.001" required value="{{ item.supplier_quantity|default:item.quantity }}"></div>
+              <div><label for="price-{{ item.id }}">Цена за единицу, ₽</label><input id="price-{{ item.id }}" name="unit_price" type="number" min="0" step="0.01" required value="{{ item.unit_price_kopecks|kopecks_input }}"></div>
+              <div class="manager-product-form-wide"><label for="eta-{{ item.id }}">Срок отгрузки</label><input id="eta-{{ item.id }}" name="shipping_eta" value="{{ item.shipping_eta }}" placeholder="Например, 2–3 рабочих дня после оплаты (можно оставить пустым)"></div>
+              <div class="manager-product-form-actions"><button class="button button-primary" type="submit">Сохранить подбор</button></div>
+            </form>
+          </details>
+        {% elif item.status == 'pending' %}<p class="manager-pending-note">Позиция ожидает подбора. Цена и срок отгрузки не определены.</p>{% endif %}
+      </article>
+    {% empty %}<div class="manager-empty-state">В заявке пока нет товарных позиций.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="panel manager-detail-section" id="offer">
+  <div class="panel-heading"><div><h2>Коммерческое предложение</h2><p>Подготовка и передача предложения покупателю</p></div>{% if managed_request.stage == 'decision_required' %}<span class="status-pill status-pill-amber"><span></span> Ожидается решение</span>{% endif %}</div>
+  <div class="manager-action-content">
+    {% if managed_request.stage == 'decision_required' %}
+      <div class="manager-info-callout"><strong>Предложение подготовлено · редакция {{ managed_request.offer_version }}</strong><p>Покупатель должен выбрать частичное оформление или ожидание полного подбора. После его решения можно перейти к согласованию заказа.</p></div>
+      {% if can_edit %}
+        <div class="manager-offer-actions">
+          <form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}">{% csrf_token %}<input type="hidden" name="action" value="simulate_approval"><button class="button button-secondary" type="submit">Смоделировать подтверждение покупателя</button><small class="manager-demo-caption">Только для демонстрации следующего этапа.</small></form>
+          <form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}" onsubmit="return confirm('Начать новую редакцию? Предыдущая версия останется в документах, а покупателю потребуется повторно согласовать предложение.');">{% csrf_token %}<input type="hidden" name="action" value="start_offer_revision"><button class="button button-quiet" type="submit">Создать новую редакцию</button><small class="manager-demo-caption">Разблокирует редактирование товаров и потребует повторного согласования.</small></form>
+        </div>
+      {% endif %}
+    {% elif managed_request.stage == 'agreed' %}
+      <div class="manager-info-callout is-success"><strong>Заказ согласован</strong><p>Покупатель подтвердил состав заказа. Можно загружать PDF-счёт. При обнаружении ошибки до выставления счёта можно создать новую редакцию предложения.</p></div>
+      {% if can_edit %}<form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}" onsubmit="return confirm('Отозвать согласованную редакцию и подготовить новую? Покупателю потребуется повторно подтвердить изменения.');">{% csrf_token %}<input type="hidden" name="action" value="start_offer_revision"><button class="button button-secondary" type="submit">Подготовить новую редакцию</button></form>{% endif %}
+    {% elif managed_request.stage == 'invoice_issued' or managed_request.stage == 'preparing_shipment' or managed_request.stage == 'shipped' or managed_request.stage == 'delivered' %}
+      <div class="manager-info-callout is-success"><strong>Предложение согласовано и оформлено</strong><p>Текущий этап: {{ managed_request.get_stage_display }}.</p></div>
+    {% elif can_edit %}
+      <p class="manager-section-description">Подготовьте предложение по подобранным позициям. Если часть товаров ещё не найдена, покупатель сможет выбрать частичное оформление или ожидание полного подбора.</p>
+      <form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}">{% csrf_token %}<input type="hidden" name="action" value="prepare_offer"><button class="button button-primary" type="submit" {% if managed_request.matched_items == 0 %}disabled{% endif %}>Подготовить предложение</button></form>
+    {% else %}<p class="manager-section-description">Предложение пока не готово к отправке. После подбора товаров ответственный менеджер сможет сформировать его.</p>{% endif %}
+  </div>
+</section>
+
+<section class="panel manager-detail-section" id="billing">
+  <div class="panel-heading"><div><h2>Счета и оплата</h2><p>Выставление документов и контроль поступления средств</p></div><span class="status-pill {% if managed_request.payment_status == 'paid' %}status-pill-green{% elif managed_request.payment_status == 'pending' %}status-pill-amber{% else %}status-pill-neutral{% endif %}"><span></span>{{ managed_request.get_payment_status_display }}</span></div>
+  <div class="manager-action-content">
+    {% if managed_request.stage == 'agreed' and can_edit %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'manager_portal:upload_invoice' managed_request.number %}" class="manager-invoice-form">{% csrf_token %}<div><label for="invoice-number">Номер счёта</label><input id="invoice-number" name="invoice_number" required placeholder="Например, INV-2026-001"></div><div><label for="invoice-file">PDF-счёт (до 10 МБ)</label><input id="invoice-file" type="file" name="invoice_file" accept="application/pdf,.pdf" required></div><button class="button button-primary" type="submit">Загрузить и выставить счёт</button></form>
+    {% elif managed_request.payment_status == 'pending' %}
+      <div class="manager-info-callout"><strong>Счёт выставлен, ожидается оплата</strong><p>После подтверждения поступления средств обновите статус оплаты. В демо это ручное действие менеджера.</p></div>
+      {% if can_edit %}<form method="post" action="{% url 'manager_portal:mark_paid' managed_request.number %}">{% csrf_token %}<button class="button button-primary" type="submit">Отметить оплату полученной</button></form>{% endif %}
+    {% elif managed_request.payment_status == 'paid' %}<div class="manager-info-callout is-success"><strong>Оплата получена</strong><p>Можно переходить к комплектации и отгрузке.</p></div>
+    {% else %}<p class="manager-section-description">Счёт можно выставить после подтверждения предложения покупателем.</p>{% endif %}
+  </div>
+</section>
+
+<section class="panel manager-detail-section" id="shipment">
+  <div class="panel-heading"><div><h2>Отгрузка</h2><p>Подготовка заказа и данные отправления</p></div></div>
+  <div class="manager-action-content">
+    {% if managed_request.payment_status == 'paid' and can_edit %}
+      <form method="post" action="{% url 'manager_portal:update_shipment' managed_request.number %}" class="manager-shipment-form">{% csrf_token %}<div><label for="shipment-eta">Планируемый срок отгрузки</label><input id="shipment-eta" name="shipment_eta" value="{{ managed_request.shipment_eta }}" placeholder="Например, 2–3 рабочих дня"></div><div><label for="shipment-reference">Номер отправления / накладной</label><input id="shipment-reference" name="shipment_reference" value="{{ managed_request.shipment_reference }}" placeholder="Номер документа или отправления"></div><button class="button button-secondary" type="submit">Сохранить сведения</button></form>
+      {% if managed_request.stage == 'invoice_issued' %}<form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}" class="manager-inline-action">{% csrf_token %}<input type="hidden" name="action" value="start_shipment"><button class="button button-primary" type="submit">Начать комплектацию</button></form>{% elif managed_request.stage == 'preparing_shipment' %}<form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}" class="manager-inline-action">{% csrf_token %}<input type="hidden" name="action" value="mark_shipped"><button class="button button-primary" type="submit">Отметить как отгруженное</button></form>{% elif managed_request.stage == 'shipped' %}<form method="post" action="{% url 'manager_portal:change_stage' managed_request.number %}" class="manager-inline-action">{% csrf_token %}<input type="hidden" name="action" value="mark_delivered"><button class="button button-primary" type="submit">Отметить доставку</button></form>{% endif %}
+    {% else %}<div class="manager-info-callout"><strong>{% if managed_request.payment_status != 'paid' %}Отгрузка пока недоступна{% else %}Отгрузка{% endif %}</strong><p>{% if managed_request.payment_status != 'paid' %}После получения оплаты менеджер сможет начать комплектацию и указать данные отправления.{% else %}Сведения об отгрузке: {{ managed_request.shipment_eta|default:"пока не указаны" }}{% endif %}</p></div>{% endif %}
+  </div>
+</section>
+
+<section class="panel manager-detail-section" id="documents">
+  <div class="panel-heading"><div><h2>Документы заявки</h2><p>Коммерческие предложения, счета и документы отгрузки</p></div><a class="text-link" href="{% url 'manager_portal:document_list' %}">Все документы →</a></div>
+  <div class="manager-document-list">{% for document in documents %}<div class="manager-document-row"><span class="manager-document-icon">PDF</span><span class="manager-document-copy"><strong>{{ document.title }}</strong><small>{{ document.number }} · {{ document.get_document_type_display }} · {{ document.created_at|date:"d.m.Y" }}</small></span>{% if document.amount_label %}<strong>{{ document.amount_label }}</strong>{% endif %}{% if document.file or document.document_type == 'offer' or document.number == 'DEMO-853933' %}<a class="button button-secondary button-small" href="{% url 'manager_portal:open_document' document.id %}" target="_blank" rel="noopener">Открыть</a>{% else %}<span class="muted-text">Файл не приложен</span>{% endif %}</div>{% empty %}<div class="manager-empty-state">Документы ещё не сформированы.</div>{% endfor %}</div>
+</section>
+
+<section class="panel manager-detail-section" id="history">
+  <div class="panel-heading"><div><h2>История действий</h2><p>Журнал изменений по этой заявке</p></div><a class="text-link" href="{% url 'manager_portal:history' %}?request={{ managed_request.number }}">Открыть общий журнал →</a></div>
+  <div class="manager-history-list">{% for event in events %}<article class="manager-history-item"><span class="manager-history-dot"></span><div><strong>{{ event.title }}</strong><p>{{ event.description }}</p><time>{{ event.created_at|date:"d.m.Y, H:i" }}{% if event.actor %} · {{ event.actor.full_name }}{% else %} · Система{% endif %}</time></div></article>{% empty %}<div class="manager-empty-state">История пока пуста.</div>{% endfor %}</div>
+</section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Дополнительная заявка № {{ supplementary_number }} · Кабинет покупателя{% endblock %}
+{% block topbar_label %}Дополнительная заявка № {{ supplementary_number }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'cabinet:request_list' %}">Заявки</a>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  <a href="{% url 'cabinet:request_detail' order.number %}">Заявка № {{ order.number }}</a>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  <span>Дополнительная заявка № {{ supplementary_number }}</span>
+</div>
+
+<div class="page-heading detail-heading">
+  <div>
+    <div class="eyebrow">ДОПОЛНИТЕЛЬНЫЙ ПОДБОР</div>
+    <div class="detail-title-line">
+      <h1>Заявка № {{ supplementary_number }}</h1>
+      <span class="status-pill status-pill-amber"><span></span> Подбор продолжается</span>
+    </div>
+    <p class="page-lead">Создана на основании исходной заявки № {{ order.number }}</p>
+  </div>
+  <a class="back-link" href="{% url 'cabinet:request_detail' order.number %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg> К исходной заявке</a>
+</div>
+
+<section class="supplementary-intro panel">
+  <div class="supplementary-intro-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z"/><path d="M12 11v5M12 8h.01"/></svg></div>
+  <div>
+    <h2>Продолжаем подбор оставшегося товара</h2>
+    <p>Вы оформили девять готовых позиций отдельным заказом. Эту позицию мы продолжаем подбирать самостоятельно. Покупать её необязательно: сначала вы получите предложение и сможете решить, подходит ли оно вам.</p>
+  </div>
+</section>
+
+<section class="panel supplementary-item-panel">
+  <div class="panel-heading"><div><h2>Позиция дополнительной заявки</h2><p>Исходное наименование из заявки покупателя</p></div><span class="subtle-counter">1 позиция</span></div>
+  <div class="supplementary-item-card">
+    <div class="supplementary-item-number">10</div>
+    <div class="supplementary-item-copy">
+      <strong>{{ pending_item.clientName }}</strong>
+      <span>{{ pending_item.quantity }} {{ pending_item.unit }}</span>
+      <p>Подходящий товар поставщика пока не подтверждён. Цена и срок отгрузки будут указаны после получения предложения.</p>
+    </div>
+    <span class="status-pill status-pill-amber"><span></span> В подборе</span>
+  </div>
+</section>
+
+<section class="panel supplementary-update-panel">
+  <div class="panel-heading"><div><h2>Когда ждать новости?</h2><p>Мы не обещаем срок поиска товара, но обязуемся сообщать о ходе работы</p></div></div>
+  <div class="supplementary-update-content">
+    <span class="supplementary-update-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span>
+    <div><span>СЛЕДУЮЩЕЕ ОБНОВЛЕНИЕ</span><strong>{{ next_update_label }}</strong><p>Менеджер сообщит, удалось ли найти подходящий товар. Если поиск продолжится, вы всё равно получите обновление. Покупать найденный товар необязательно: сначала мы направим предложение и дождёмся вашего согласия.</p></div>
+  </div>
+</section>
+
+<section class="panel supplementary-documents-panel">
+  <div class="panel-heading"><div><h2>Документы по дополнительной заявке</h2><p>Каждый документ появится на соответствующем этапе</p></div></div>
+  <div class="supplementary-document-list">
+    <div class="supplementary-document-row">
+      <span class="supplementary-document-icon document-icon-request">ЗАЯВКА</span>
+      <div><strong>Карточка дополнительной заявки № {{ supplementary_number }}</strong><span>Состав и текущий статус дополнительного подбора</span></div>
+      <button class="button button-secondary button-small" type="button" data-print-page>Сохранить в PDF</button>
+    </div>
+    <div class="supplementary-document-row is-pending">
+      <span class="supplementary-document-icon document-icon-offer">КП</span>
+      <div><strong>Предложение поставщика</strong><span>Появится после того, как будет найден подходящий товар</span></div>
+      <span class="document-waiting-label">Ожидается</span>
+    </div>
+    <div class="supplementary-document-row is-pending">
+      <span class="supplementary-document-icon document-icon-invoice">PDF</span>
+      <div><strong>Счёт на оплату</strong><span>Будет выставлен только после вашего согласия с предложением</span></div>
+      <span class="document-waiting-label">Не выставлен</span>
+    </div>
+  </div>
+  <p class="supplementary-document-note">Никакая сумма не начисляется автоматически. До вашего подтверждения предложения счёт по этой позиции не выставляется.</p>
+</section>
+
+<section class="panel request-history-panel">
+  <details class="request-history-details">
+    <summary class="request-history-summary">
+      <span class="request-history-summary-copy">
+        <strong>История дополнительной заявки</strong>
+        <span>События после разделения исходной заявки · {{ event_history_count }}</span>
+      </span>
+      <span class="request-history-toggle">
+        <span class="request-history-toggle-label"><span class="label-closed">Показать историю</span><span class="label-open">Скрыть историю</span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </summary>
+    <ol class="request-history-list">
+      {% for event in event_history %}
+        <li class="request-history-item{% if event.kind == 'success' %} is-success{% elif event.kind == 'action' %} is-action{% endif %}">
+          <span class="request-history-marker"></span>
+          <div class="request-history-content"><strong>{{ event.title }}</strong><p>{{ event.description }}</p><span>{{ event.timestamp }}</span></div>
+        </li>
+      {% empty %}
+        <li class="request-history-empty">Событий пока нет.</li>
+      {% endfor %}
+    </ol>
+  </details>
+</section>
+
+<div class="demo-disclaimer">Демонстрационный интерфейс. Дополнительная заявка создана в рамках учебного сценария.</div>
+{% endblock %}

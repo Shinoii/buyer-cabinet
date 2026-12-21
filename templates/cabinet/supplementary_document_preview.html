@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load cabinet_format %}
+
+{% block title %}Дополнительная заявка № {{ supplementary_number }} · Документ{% endblock %}
+{% block topbar_label %}Документ · {{ supplementary_number }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs no-print">
+  <a href="{% url 'cabinet:document_list' %}">Документы</a>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  <span>Дополнительная заявка № {{ supplementary_number }}</span>
+</div>
+<div class="document-preview-toolbar no-print">
+  <div><div class="eyebrow">ПРОСМОТР ДОКУМЕНТА</div><h1>Дополнительная заявка № {{ supplementary_number }}</h1><p class="page-lead">Документ по исходной заявке № {{ order.number }}</p></div>
+  <button class="button button-primary" type="button" data-print-page>Печать / Сохранить PDF</button>
+</div>
+
+<article class="printable-document panel">
+  <div class="printable-document-topline"><span>СНАБЖЕНИЕ · КАБИНЕТ ПОКУПАТЕЛЯ</span><span>УЧЕБНЫЙ ДОКУМЕНТ</span></div>
+  <div class="printable-document-title"><div class="eyebrow">ДОПОЛНИТЕЛЬНЫЙ ПОДБОР</div><h2>Дополнительная заявка № {{ supplementary_number }}</h2><p>Создана на основании заявки № {{ order.number }}</p></div>
+  <div class="printable-document-meta">
+    <div><span>Дата создания</span><strong>{{ created_at_label }}</strong></div>
+    <div><span>Покупатель</span><strong>{{ order.payer.name }}</strong></div>
+    <div><span>ИНН / КПП</span><strong>{{ order.payer.inn }} / {{ order.payer.kpp }}</strong></div>
+    <div><span>Статус</span><strong>Подбор продолжается</strong></div>
+  </div>
+  <h3>Позиция дополнительной заявки</h3>
+  <div class="printable-item-row"><span>10</span><div><strong>{{ pending_item.clientName }}</strong><small>Подходящий товар поставщика пока не подтверждён.</small></div><strong>{{ pending_item.quantity }} {{ pending_item.unit }}</strong></div>
+  <div class="printable-document-note"><strong>Важно</strong><p>Эта позиция не включена в основной заказ и не подлежит оплате по счёту основного заказа. После подбора покупатель получит отдельное предложение и самостоятельно решит, приобретать товар или нет.</p></div>
+  <div class="printable-document-footer"><span>Учебный документ · Вымышленные реквизиты</span><span>№ {{ supplementary_number }}</span></div>
+</article>
+<div class="demo-disclaimer no-print">Для сохранения документа в PDF выберите «Сохранить как PDF» в диалоге печати браузера.</div>
+{% endblock %}

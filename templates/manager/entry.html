@@ -1,0 +1,29 @@
+{% extends "manager/base.html" %}
+
+{% block title %}Выбор менеджера · Снабжение{% endblock %}
+{% block topbar_label %}Выбор сотрудника{% endblock %}
+
+{% block content %}
+<section class="manager-entry-wrap">
+  <div class="manager-entry-card panel">
+    <div class="manager-entry-brand"><span class="brand-mark"><span></span><span></span><span></span></span></div>
+    <div class="eyebrow">ДЕМОНСТРАЦИОННЫЙ ДОСТУП</div>
+    <h1>Кабинет менеджера</h1>
+    <p class="page-lead">Выберите сотрудника, чтобы открыть его рабочее пространство. Это демонстрационный режим без настоящей авторизации.</p>
+    <form method="post" action="{% url 'manager_portal:select_manager' %}" class="manager-employee-list">
+      {% csrf_token %}
+      {% for employee in managers %}
+        <label class="manager-employee-option">
+          <input type="radio" name="manager" value="{{ employee.slug }}" {% if current_manager.slug == employee.slug %}checked{% elif not current_manager and forloop.first %}checked{% endif %} required>
+          <span class="manager-employee-avatar">{{ employee.initials }}</span>
+          <span class="manager-employee-copy"><strong>{{ employee.full_name }}</strong><small>{{ employee.position }}</small></span>
+          <span class="manager-employee-check" aria-hidden="true">✓</span>
+        </label>
+      {% endfor %}
+      <button class="button button-primary manager-entry-submit" type="submit">Открыть рабочее пространство <span>→</span></button>
+    </form>
+    <div class="manager-demo-note"><strong>Обратите внимание</strong><span>В демо можно переключаться между сотрудниками, чтобы посмотреть различия в доступе к заявкам. В реальном приложении сотрудник определяется после авторизации.</span></div>
+    <a class="manager-back-to-buyer" href="{% url 'cabinet:request_list' %}">Перейти в кабинет покупателя</a>
+  </div>
+</section>
+{% endblock %}

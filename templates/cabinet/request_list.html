@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% load cabinet_format %}
+
+{% block title %}Заявки · Кабинет покупателя{% endblock %}
+{% block topbar_label %}Заявки{% endblock %}
+
+{% block content %}
+<div class="page-heading page-heading-list">
+  <div>
+    <div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <h1>Заявки</h1>
+    <p class="page-lead">Отслеживайте обработку заявок, предложения поставщиков и выставленные счета.</p>
+  </div>
+  <div class="page-heading-actions">
+    <details class="stats-customizer" data-stats-customizer>
+      <summary class="stats-customizer-summary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>Настроить вид</span>
+        <svg class="stats-customizer-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="stats-customizer-panel">
+        <div class="stats-customizer-heading">
+          <strong>Отображение показателей</strong>
+          <span>Выберите, какие карточки показывать на странице.</span>
+        </div>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="requests" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Всего заявок</strong><small>Количество основных и дополнительных заявок</small></span>
+        </label>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="matched" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Подобрано позиций</strong><small>Количество найденных товаров</small></span>
+        </label>
+        <label class="stats-customizer-option">
+          <input type="checkbox" data-dashboard-toggle="amount" checked>
+          <span class="stats-customizer-check" aria-hidden="true"></span>
+          <span class="stats-customizer-option-copy"><strong>Стоимость по всем заявкам</strong><small>Сумма заявок с известной стоимостью</small></span>
+        </label>
+        <div class="stats-customizer-footer">
+          <p class="stats-customizer-note">Настройка сохраняется в этом браузере.</p>
+          <button class="stats-customizer-reset" type="button" data-dashboard-show-all>Показать все</button>
+        </div>
+      </div>
+    </details>
+    <div class="heading-meta"><span class="heading-meta-dot"></span> Учебный аккаунт</div>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Сводка по заявкам" data-dashboard-stats data-dashboard-preference-key="buyer-cabinet-dashboard-cards-v1" data-visible-count="3">
+  <article class="stat-card" data-dashboard-card="requests">
+    <div class="stat-topline"><span>Всего заявок</span><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span></div>
+    <div class="stat-value">{{ total_request_count }}</div>
+    <div class="stat-caption">Исходные и дополнительные заявки</div>
+  </article>
+  <article class="stat-card" data-dashboard-card="matched">
+    <div class="stat-topline"><span>Подобрано позиций</span><span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div>
+    <div class="stat-value">{{ matched_count }}<span class="stat-denominator"> / {{ total_count }}</span></div>
+    <div class="stat-caption">По исходной заявке №{{ order.number }}</div>
+  </article>
+  <article class="stat-card" data-dashboard-card="amount">
+    <div class="stat-topline"><span>Стоимость по всем заявкам</span><span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 10h17M7.5 15h3"/></svg></span></div>
+    <div class="stat-value stat-value-compact">{{ total_known_amount_kopecks|rubles }}</div>
+    <div class="stat-caption">Сумма заявок с известной стоимостью</div>
+  </article>
+</section>
+<p class="stats-hidden-hint" data-dashboard-empty hidden>Все показатели скрыты. Откройте «Настроить вид», чтобы вернуть нужные карточки.</p>
+
+<section class="panel applications-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Все заявки</h2>
+      <p>Фильтруйте по типу, этапу, оплате, сумме и дате. Заявки с ожидающим действием будут выше остальных.</p>
+    </div>
+    <span class="subtle-counter">{{ total_request_count }} {{ total_request_count|russian_plural:"заявка,заявки,заявок" }}</span>
+  </div>
+
+  <details class="request-filter-dropdown" {% if has_active_filters %}open{% endif %}>
+    <summary class="request-filter-summary">
+      <span class="request-filter-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></span>
+      <span class="request-filter-summary-copy"><strong>Фильтры и сортировка</strong><small>Поиск, тип, этап, оплата, сумма, дата и порядок заявок</small></span>
+      {% if has_active_filters %}<span class="request-filter-applied">Параметры применены</span>{% endif %}
+      <svg class="request-filter-summary-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <form class="requests-filter-form" method="get" action="{% url 'cabinet:request_list' %}">
+    <div class="requests-filter-grid">
+      <div class="request-filter-field request-search-field">
+        <label for="request-search">Поиск по номеру заявки</label>
+        <input id="request-search" type="search" name="q" value="{{ filter_values.q }}" placeholder="Например, 853933" autocomplete="off">
+      </div>
+      <div class="request-filter-field">
+        <label for="request-type">Тип заявки</label>
+        <select id="request-type" name="type">
+          {% for value, label in type_options %}
+            <option value="{{ value }}" {% if filter_values.type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="request-filter-field">
+        <label for="request-status">Этап обработки</label>
+        <select id="request-status" name="status">
+          {% for value, label in status_options %}
+            <option value="{{ value }}" {% if filter_values.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="request-filter-field">
+        <label for="request-payment">Статус оплаты</label>
+        <select id="request-payment" name="payment">
+          {% for value, label in payment_options %}
+            <option value="{{ value }}" {% if filter_values.payment == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="request-filter-field request-amount-filter">
+        <label for="request-amount-min">Сумма, ₽</label>
+        <div class="request-range-inputs">
+          <input id="request-amount-min" type="number" name="amount_min" value="{{ filter_values.amount_min }}" min="0" step="0.01" placeholder="От" aria-label="Минимальная сумма">
+          <input type="number" name="amount_max" value="{{ filter_values.amount_max }}" min="0" step="0.01" placeholder="До" aria-label="Максимальная сумма">
+        </div>
+      </div>
+      <div class="request-filter-field request-date-filter">
+        <label for="request-date-from">Дата создания</label>
+        <div class="request-range-inputs">
+          <input id="request-date-from" type="date" name="date_from" value="{{ filter_values.date_from }}" aria-label="Дата создания от">
+          <input id="request-date-to" type="date" name="date_to" value="{{ filter_values.date_to }}" aria-label="Дата создания до">
+        </div>
+      </div>
+      <div class="request-filter-field request-sort-field">
+        <label for="request-sort">Сортировка</label>
+        <select id="request-sort" name="sort">
+          {% for value, label in sort_options %}
+            <option value="{{ value }}" {% if filter_values.sort == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="requests-filter-secondary">
+      <input type="hidden" name="priority" value="0">
+      <label class="request-priority-toggle" for="request-priority">
+        <input id="request-priority" type="checkbox" name="priority" value="1" {% if filter_values.priority %}checked{% endif %}>
+        <span class="request-priority-check" aria-hidden="true"></span>
+        <span class="request-priority-copy">
+          <strong>Сначала требующие действия</strong>
+          <small>Заявки с ожидающим подтверждением или оплатой будут выше остальных, независимо от сортировки.</small>
+        </span>
+      </label>
+    </div>
+    <div class="requests-filter-actions">
+      <span class="request-filter-hint">
+        {% if filter_values.amount_range_invalid %}
+          <strong class="request-filter-error">Минимальная сумма не может быть больше максимальной.</strong>
+        {% elif filter_values.date_range_invalid %}
+          <strong class="request-filter-error">Проверьте даты: начальная дата должна быть раньше конечной, а формат — корректным.</strong>
+        {% else %}
+          Даты создания — демонстрационные. Заявки без указанной суммы не попадут в выборку при заданном диапазоне.
+        {% endif %}
+      </span>
+      <div class="request-filter-buttons">
+        {% if has_active_filters %}<a class="request-filter-reset" href="{% url 'cabinet:request_list' %}">Сбросить фильтры</a>{% endif %}
+        <button class="button button-primary request-filter-submit" type="submit">Применить</button>
+      </div>
+    </div>
+    </form>
+  </details>
+
+  <div class="requests-results-bar" aria-live="polite">
+    <span>Показано <strong>{{ page_start }}–{{ page_end }}</strong> из <strong>{{ filtered_request_count }}</strong></span>
+    <span class="requests-results-meta">
+      {% if filter_values.priority and priority_count %}<strong>Приоритетных заявок: {{ priority_count }}</strong> — они подняты выше остальных{% endif %}
+      {% if has_active_filters %}<span class="requests-filter-active">Фильтры и сортировка применены</span>{% endif %}
+    </span>
+  </div>
+
+  <div class="application-list-header" aria-hidden="true">
+    <span>ЗАЯВКА / ПОКУПАТЕЛЬ</span>
+    <span>ЭТАП ОБРАБОТКИ</span>
+    <span>ПОЗИЦИИ</span>
+    <span>СУММА</span>
+    <span>ОПЛАТА</span>
+    <span></span>
+  </div>
+
+  {% for row in request_rows %}
+    <a class="application-row{% if row.is_supplementary %} supplementary-application-row{% endif %}" href="{{ row.href }}">
+      <div class="application-main">
+        <div class="application-number-line">
+          <span class="document-icon{% if row.is_supplementary %} document-icon-extra{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 12h6M9 16h6"/></svg></span>
+          <strong>№ {{ row.number }}</strong>
+          {% if row.is_supplementary %}<span class="demo-tag">ДОПОЛНИТЕЛЬНАЯ</span>{% else %}<span class="demo-tag">ДЕМО</span>{% endif %}
+        </div>
+        <span class="application-customer">{{ row.customer_name }}</span>
+        <span class="application-date-meta">Создана {{ row.created_at_label }} · Активность {{ row.last_activity_label }}</span>
+      </div>
+      <div class="application-status-cell">
+        <span class="status-pill status-pill-{{ row.status_color }}"><span></span> {{ row.status_label }}</span>
+        {% if row.requires_action %}<span class="attention-flag"><span></span>{{ row.action_label }}</span>{% endif %}
+        <span class="cell-note">{{ row.status_note }}</span>
+      </div>
+      <div class="application-positions">
+        <strong>{{ row.matched_count }} из {{ row.total_count }}</strong>
+        <span class="mini-progress"><span style="width: {{ row.progress_percent }}%"></span></span>
+      </div>
+      <div class="application-amount">
+        {% if row.amount_available %}<strong>{{ row.amount_kopecks|rubles }}</strong>{% else %}<strong>Уточняется</strong>{% endif %}
+        <span class="cell-note">{{ row.amount_note }}</span>
+      </div>
+      <div class="application-payment"><span class="payment-dot{% if row.payment_status == 'pending' %} payment-dot-amber{% elif row.payment_status == 'paid' %} payment-dot-green{% else %} payment-dot-neutral{% endif %}"></span><span>{{ row.payment_label }}</span></div>
+      <div class="application-open"><span>Открыть</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></div>
+    </a>
+  {% empty %}
+    <div class="requests-empty-state">
+      <span class="requests-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.6"/></svg></span>
+      <strong>Заявки не найдены</strong>
+      <p>Измените параметры поиска или сбросьте фильтры.</p>
+      <a href="{% url 'cabinet:request_list' %}">Сбросить фильтры</a>
+    </div>
+  {% endfor %}
+
+  {% if paginator.num_pages > 1 %}
+    <nav class="requests-pagination" aria-label="Страницы списка заявок">
+      {% if page_obj.has_previous %}
+        <a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Предыдущая страница">‹</a>
+      {% else %}
+        <span class="pagination-arrow is-disabled" aria-hidden="true">‹</span>
+      {% endif %}
+      {% for page_number in paginator.page_range %}
+        <a class="pagination-page{% if page_obj.number == page_number %} is-current{% endif %}" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_number }}" {% if page_obj.number == page_number %}aria-current="page"{% endif %}>{{ page_number }}</a>
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Следующая страница">›</a>
+      {% else %}
+        <span class="pagination-arrow is-disabled" aria-hidden="true">›</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+
+  <div class="list-footnote"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> Данные заявки и реквизиты приведены для демонстрации и не предназначены для реальных расчётов.</div>
+</section>
+{% endblock %}

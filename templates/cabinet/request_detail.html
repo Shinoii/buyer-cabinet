@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+{% load cabinet_format %}
+
+{% block title %}Заявка № {{ order.number }} · Кабинет покупателя{% endblock %}
+{% block topbar_label %}Заявка № {{ order.number }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'cabinet:request_list' %}">Заявки</a>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+  <span>Заявка № {{ order.number }}</span>
+</div>
+
+<div class="page-heading detail-heading">
+  <div>
+    <div class="eyebrow">ИНФОРМАЦИЯ О ЗАКАЗЕ</div>
+    <div class="detail-title-line">
+      <h1>Заявка № {{ order.number }}</h1>
+      <span class="status-pill {% if scenario_key == 'invoice_issued' or scenario_key == 'partial_order_created' %}status-pill-blue{% elif scenario_key == 'order_confirmed' %}status-pill-green{% elif scenario_key == 'matching' or scenario_key == 'decision_required' or scenario_key == 'waiting_full' %}status-pill-amber{% else %}status-pill-neutral{% endif %}"><span></span>{{ scenario.title }}</span>
+    </div>
+    <p class="page-lead">ООО «Учебный покупатель» <span class="lead-separator">·</span> {{ total_count }} товарных позиций</p>
+  </div>
+  <a class="back-link" href="{% url 'cabinet:request_list' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg> Все заявки</a>
+</div>
+
+<section class="demo-toolbar" aria-label="Переключение демонстрационного состояния">
+  <div class="demo-toolbar-copy">
+    <span class="demo-toolbar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg></span>
+    <div><strong>Демонстрация этапов</strong><span>Посмотрите, как меняется кабинет на разных стадиях обработки</span></div>
+  </div>
+  <div class="demo-toolbar-actions">
+    <form method="get" class="scenario-form" data-scenario-form>
+      <label class="visually-hidden" for="scenario-select">Этап обработки заявки</label>
+      <select name="scenario" id="scenario-select" data-scenario-select>
+        {% for value, label in scenario_choices %}
+          <option value="{{ value }}" {% if scenario_key == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="button button-secondary button-small" type="submit">Показать</button></noscript>
+    </form>
+    <form method="post" action="{% url 'cabinet:reset_demo' order.number %}">
+      {% csrf_token %}
+      <button class="demo-reset-button" type="submit" title="Сбросить выбранный вариант оформления">Сбросить выбор</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel process-panel">
+  <div class="panel-heading process-heading">
+    <div><h2>Этапы обработки</h2><p>{{ scenario.description }}</p></div>
+    <span class="process-progress-label">Этап {{ scenario.step|add:1 }} из {{ process_steps|length }}</span>
+  </div>
+  <div class="process-track" role="group" aria-label="Этапы обработки заявки">
+    <div class="process-track-line"><span style="width: {{ progress_percent }}%"></span></div>
+    {% for step in process_steps %}
+      <button
+        type="button"
+        class="process-step{% if forloop.counter0 < scenario.step %} is-complete{% elif forloop.counter0 == scenario.step %} is-current{% endif %}"
+        data-process-step
+        data-step-title="{{ step.title }}"
+        data-step-description="{{ step.description }}"
+        aria-controls="process-step-details"
+        aria-pressed="{% if forloop.counter0 == scenario.step %}true{% else %}false{% endif %}"
+        title="Подробнее: {{ step.title }}"
+      >
+        <span class="process-node"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg></span>
+        <span class="process-step-label">{{ step.label }}</span>
+        <span class="process-step-info" aria-hidden="true">i</span>
+      </button>
+    {% endfor %}
+  </div>
+  <div class="process-step-details" id="process-step-details" aria-live="polite">
+    <div class="process-step-details-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></div>
+    <div class="process-step-details-copy">
+      <span class="process-step-details-label">Подробнее об этапе</span>
+      <strong data-process-step-title>{{ current_process_step.title }}</strong>
+      <p data-process-step-description>{{ current_process_step.description }}</p>
+    </div>
+  </div>
+  <div class="next-action-note">
+    <span class="next-action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17"/></svg></span>
+    <span>{{ scenario.next_action }}</span>
+  </div>
+  {% if buyer_decision_required %}
+    <div class="decision-panel">
+      <div class="decision-panel-heading">
+        <span class="decision-panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z"/><path d="M12 7.5v5M12 16h.01"/></svg></span>
+        <div>
+          <strong>Как вы хотите оформить заказ?</strong>
+          <p>Подобраны 9 из 10 позиций. Выберите, что для вас удобнее: получить готовые товары сейчас или дождаться полного подбора.</p>
+        </div>
+      </div>
+      <div class="decision-options">
+        <article class="decision-option decision-option-primary">
+          <div class="decision-option-topline"><span class="decision-option-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.8 5.2 13h5.5l-.2 8.2L18.8 11h-5.5l.2-8.2Z"/></svg></span><span class="decision-option-tag">Быстрее</span></div>
+          <h3>Оформить подобранные товары сейчас</h3>
+          <div class="decision-option-price">{{ order.totalKopecks|rubles }}</div>
+          <p>Оформим отдельный заказ на 9 готовых позиций. Тройник DN160/110 45° перенесём в дополнительную заявку и продолжим подбор.</p>
+          <ul class="decision-benefits">
+            <li>Не нужно ждать оставшийся товар</li>
+            <li>Дополнительную позицию можно согласовать позже</li>
+            <li>Отдельный счёт появится только после вашего согласия</li>
+          </ul>
+          <form method="post" action="{% url 'cabinet:choose_order_path' order.number %}">
+            {% csrf_token %}
+            <input type="hidden" name="choice" value="partial">
+            <input type="hidden" name="from_scenario" value="{{ scenario_key }}">
+            <button class="button button-primary decision-button" type="submit">Оформить 9 позиций</button>
+          </form>
+        </article>
+        <article class="decision-option">
+          <div class="decision-option-topline"><span class="decision-option-icon decision-option-icon-muted"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span class="decision-option-tag decision-option-tag-muted">Единый заказ</span></div>
+          <h3>Дождаться полного подбора</h3>
+          <div class="decision-option-price decision-option-price-muted">10 позиций</div>
+          <p>Продолжим поиск оставшегося товара. Счёт выставим после подготовки полного предложения по всем позициям.</p>
+          <ul class="decision-benefits">
+            <li>Одно предложение на весь заказ</li>
+            <li>Один счёт на согласованные товары</li>
+            <li>Не нужно оплачивать готовые позиции отдельно</li>
+          </ul>
+          <div class="decision-update-note"><strong>Следующее обновление</strong><span>{{ next_update_label }}. Даже если товар ещё не будет найден, сообщим о результатах поиска.</span></div>
+          <form method="post" action="{% url 'cabinet:choose_order_path' order.number %}">
+            {% csrf_token %}
+            <input type="hidden" name="choice" value="wait_full">
+            <input type="hidden" name="from_scenario" value="{{ scenario_key }}">
+            <button class="button button-secondary decision-button" type="submit">Дождаться всех позиций</button>
+          </form>
+        </article>
+      </div>
+      <p class="decision-disclaimer">Дополнительную позицию не нужно оплачивать заранее. Её стоимость и сроки будут согласованы отдельно, и вы сможете отказаться от неё.</p>
+    </div>
+  {% elif waiting_full %}
+    <div class="workflow-state-card workflow-state-waiting">
+      <span class="workflow-state-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span>
+      <div class="workflow-state-copy">
+        <strong>Вы выбрали дождаться полного подбора</strong>
+        <p>Заявка остаётся единой. Мы продолжаем поиск десятой позиции, а счёт пока не выставляем.</p>
+        <div class="next-update-chip"><span>Следующее обновление</span><strong>{{ next_update_label }}</strong></div>
+      </div>
+      <form method="post" action="{% url 'cabinet:choose_order_path' order.number %}">
+        {% csrf_token %}
+        <input type="hidden" name="choice" value="partial">
+        <input type="hidden" name="from_scenario" value="{{ scenario_key }}">
+        <button class="button button-primary" type="submit">Оформить 9 готовых позиций</button>
+      </form>
+    </div>
+  {% elif partial_order_created %}
+    <div class="split-order-panel">
+      <div class="split-order-heading">
+        <span class="split-order-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+        <div><strong>Заявка разделена по вашему выбору</strong><p>Готовые товары оформлены отдельно. По оставшейся позиции компания продолжит подбор без обязательства покупать её.</p></div>
+      </div>
+      <div class="split-order-grid">
+        <article class="split-order-card split-order-card-main">
+          <span class="split-order-card-label">ОСНОВНОЙ ЗАКАЗ</span>
+          <strong>№ {{ main_order_number }}</strong>
+          <span class="split-order-card-amount">{{ order.totalKopecks|rubles }}</span>
+          <span class="split-order-card-note">9 подобранных позиций · счёт готов</span>
+          <a href="#documents">Перейти к счёту <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="split-order-card split-order-card-extra">
+          <span class="split-order-card-label">ДОПОЛНИТЕЛЬНАЯ ЗАЯВКА</span>
+          <strong>№ {{ supplementary_number }}</strong>
+          <span class="split-order-card-amount">1 позиция</span>
+          <span class="split-order-card-note">Тройник DN160/110 45° · 4 шт.</span>
+          <a href="{% url 'cabinet:supplementary_request_detail' order.number %}">Открыть дополнительную заявку <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+      <p class="split-order-disclaimer">Когда найдём товар, сначала направим отдельное предложение с ценой и сроком отгрузки. Счёт выставим только после вашего согласия.</p>
+    </div>
+  {% endif %}
+
+  <div class="request-history">
+    <details class="request-history-details">
+      <summary class="request-history-summary">
+        <span class="request-history-summary-copy">
+          <strong>История заявки</strong>
+          <span>Основные события обработки · {{ event_history|length }}</span>
+        </span>
+        <span class="request-history-toggle">
+          <span class="request-history-toggle-label"><span class="label-closed">Показать историю</span><span class="label-open">Скрыть историю</span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </summary>
+      <div class="request-history-panel">
+        <ol class="request-history-list">
+          {% for event in event_history %}
+            <li class="request-history-item{% if event.kind == 'success' %} is-success{% elif event.kind == 'action' %} is-action{% endif %}">
+              <span class="request-history-marker"></span>
+              <div class="request-history-content"><strong>{{ event.title }}</strong><p>{{ event.description }}</p><span>{{ event.timestamp }}</span></div>
+            </li>
+          {% empty %}
+            <li class="request-history-empty">Событий пока нет.</li>
+          {% endfor %}
+        </ol>
+        <p class="request-history-footnote">История демонстрационная. Даты исходных событий не указаны в учебных данных; действия, выполненные в этом браузере, фиксируются с текущим временем.</p>
+      </div>
+    </details>
+  </div>
+</section>
+<section class="overview-grid" aria-label="Сводка по заявке">
+  <article class="overview-card overview-card-total">
+    <div class="overview-card-label">Стоимость подобранных товаров <span class="overview-icon overview-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16v11H4zM4 10h16M8 15h3"/><path d="M7 4.5h10"/></svg></span></div>
+    {% if total_kopecks != None %}
+      <div class="overview-value">{{ total_kopecks|rubles }}</div>
+      <div class="overview-caption">Включены только {{ matched_count }} подобранных позиций</div>
+    {% else %}
+      <div class="overview-value overview-value-placeholder">Уточняется</div>
+      <div class="overview-caption">Стоимость появится после подбора товаров</div>
+    {% endif %}
+  </article>
+  <article class="overview-card">
+    <div class="overview-card-label">Подобрано позиций <span class="overview-icon overview-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div>
+    <div class="overview-value">{{ matched_count }}<span class="overview-denominator"> / {{ total_count }}</span></div>
+    <div class="overview-progress"><span style="width: {% widthratio matched_count total_count 100 %}%"></span></div>
+    <div class="overview-caption">{% if pending_count %}{{ pending_count }} позиция ожидает подбора{% else %}Все позиции обработаны{% endif %}</div>
+  </article>
+  <article class="overview-card">
+    <div class="overview-card-label">Статус оплаты <span class="overview-icon overview-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 10h17M7.5 15h3"/></svg></span></div>
+    <div class="overview-value overview-value-status">{{ scenario.payment_label }}</div>
+    <div class="overview-caption">Оплата — отдельный этап после выставления счёта</div>
+  </article>
+</section>
+
+{% if scenario.show_matches %}
+  <div class="notice notice-info">
+    <span class="notice-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
+    <div><strong>Итог может измениться</strong><p>Сейчас рассчитана стоимость девяти подобранных позиций — {{ order.totalKopecks|rubles }}. Десятая позиция пока не имеет предложения поставщика, поэтому не включена в сумму и счёт.</p></div>
+  </div>
+{% else %}
+  <div class="notice notice-neutral">
+    <span class="notice-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
+    <div><strong>Заявка ещё обрабатывается</strong><p>Пока нет подтверждённых предложений поставщиков. Цены и итоговая стоимость появятся после подбора.</p></div>
+  </div>
+{% endif %}
+
+<section class="panel items-panel">
+  <div class="panel-heading items-heading">
+    <div><h2>Товарные позиции</h2><p>Сопоставление исходного запроса с предложениями поставщиков</p></div>
+    <span class="subtle-counter">{{ total_count }} позиций</span>
+  </div>
+
+  <form method="get" class="items-filter-form" aria-label="Фильтры товарных позиций">
+    <input type="hidden" name="scenario" value="{{ scenario_key }}">
+    <div class="items-filter-grid">
+      <div class="filter-field filter-field-status">
+        <label for="filter-status">Статус подбора</label>
+        <select id="filter-status" name="status">
+          <option value="all" {% if filter_values.status == "all" %}selected{% endif %}>Все позиции</option>
+          <option value="matched" {% if filter_values.status == "matched" %}selected{% endif %}>Подобранные</option>
+          <option value="pending" {% if filter_values.status == "pending" %}selected{% endif %}>Ожидают подбора</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="filter-quantity-min">Количество, шт.</label>
+        <div class="filter-range">
+          <input id="filter-quantity-min" type="number" min="0" step="1" name="quantity_min" value="{{ filter_values.quantity_min }}" placeholder="От">
+          <input type="number" min="0" step="1" name="quantity_max" value="{{ filter_values.quantity_max }}" placeholder="До" aria-label="Количество до">
+        </div>
+      </div>
+      <div class="filter-field">
+        <label for="filter-price-min">Цена за единицу, ₽</label>
+        <div class="filter-range">
+          <input id="filter-price-min" type="number" min="0" step="0.01" name="price_min" value="{{ filter_values.price_min }}" placeholder="От">
+          <input type="number" min="0" step="0.01" name="price_max" value="{{ filter_values.price_max }}" placeholder="До" aria-label="Цена за единицу до">
+        </div>
+      </div>
+      <div class="filter-field">
+        <label for="filter-sum-min">Сумма позиции, ₽</label>
+        <div class="filter-range">
+          <input id="filter-sum-min" type="number" min="0" step="0.01" name="sum_min" value="{{ filter_values.sum_min }}" placeholder="От">
+          <input type="number" min="0" step="0.01" name="sum_max" value="{{ filter_values.sum_max }}" placeholder="До" aria-label="Сумма позиции до">
+        </div>
+      </div>
+      <div class="filter-field filter-field-shipping">
+        <label for="filter-shipping">Срок отгрузки</label>
+        <select id="filter-shipping" name="shipping">
+          <option value="all" {% if filter_values.shipping == "all" %}selected{% endif %}>Любой срок</option>
+          <option value="2-3" {% if filter_values.shipping == "2-3" %}selected{% endif %}>2–3 рабочих дня</option>
+          <option value="5-7" {% if filter_values.shipping == "5-7" %}selected{% endif %}>5–7 рабочих дней</option>
+          <option value="pending" {% if filter_values.shipping == "pending" %}selected{% endif %}>Срок не определён</option>
+        </select>
+      </div>
+    </div>
+    <div class="items-filter-actions">
+      <span class="filter-hint">Числовые поля задают диапазон «от» и «до».</span>
+      <div class="filter-buttons">
+        <a class="filter-reset" href="?scenario={{ scenario_key }}">Сбросить</a>
+        <button class="button button-primary filter-submit" type="submit">Применить фильтры</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="items-results-bar">
+    <span>
+      {% if filtered_count %}
+        Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ filtered_count }} позиций
+      {% else %}
+        По заданным условиям ничего не найдено
+      {% endif %}
+    </span>
+    {% if filter_values.status != "all" or filter_values.shipping != "all" or filter_values.quantity_min or filter_values.quantity_max or filter_values.price_min or filter_values.price_max or filter_values.sum_min or filter_values.sum_max %}
+      <span class="filters-active-label">Фильтры применены</span>
+    {% endif %}
+  </div>
+
+  <div class="items-table-wrap">
+    <table class="items-table">
+      <thead><tr><th class="col-number">№</th><th class="col-requested">Запрошенная позиция</th><th class="col-supplier">Предложение поставщика</th><th class="col-quantity">Количество</th><th class="col-price">Цена за ед.</th><th class="col-sum">Сумма</th><th class="col-shipping">Отгрузка</th></tr></thead>
+      <tbody>
+      {% for item in page_obj %}
+        <tr class="{% if not item.is_matched %}is-pending-row{% endif %}">
+          <td class="number-cell" data-label="№">{{ item.id|stringformat:"02d" }}</td>
+          <td data-label="Запрошенная позиция"><div class="product-name">{{ item.clientName }}</div><span class="product-caption">Позиция из заявки покупателя</span></td>
+          <td data-label="Предложение поставщика">
+            {% if item.is_matched %}
+              <div class="product-name supplier-name">{{ item.display_supplier_name }}</div><span class="product-caption">Артикул: {{ item.display_supplier_sku }}</span>
+            {% else %}
+              <div class="pending-product"><span class="pending-product-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span>{{ item.pending_title }}</span></div>
+              <span class="product-caption">{{ item.pending_note }}</span>
+            {% endif %}
+          </td>
+          <td class="quantity-cell" data-label="Количество">{{ item.quantity }} {{ item.unit }}</td>
+          <td class="price-cell" data-label="Цена за ед.">{% if item.is_matched %}{{ item.display_unit_price_kopecks|rubles_full }}{% else %}<span class="not-defined">Уточняется</span>{% endif %}</td>
+          <td class="sum-cell" data-label="Сумма">{% if item.is_matched %}{{ item.display_line_total_kopecks|rubles_full }}{% else %}<span class="not-defined">Не рассчитана</span>{% endif %}</td>
+          <td data-label="Отгрузка">{% if item.is_matched %}<span class="shipping-value">{{ item.display_shipping_eta }}</span>{% else %}<span class="not-defined">После подбора</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr class="items-empty-row"><td colspan="7">Попробуйте изменить условия фильтрации или сбросить фильтры.</td></tr>
+      {% endfor %}
+      </tbody>
+      {% if total_kopecks != None %}
+      <tfoot><tr><td colspan="5"><span class="table-total-label">Итого по всем подобранным позициям</span></td><td colspan="2"><span class="table-total-value">{{ total_kopecks|rubles }}</span></td></tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+
+  {% if paginator.num_pages > 1 %}
+    <nav class="items-pagination" aria-label="Страницы товарных позиций">
+      {% if page_obj.has_previous %}
+        <a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Предыдущая страница">‹</a>
+      {% else %}
+        <span class="pagination-arrow is-disabled" aria-hidden="true">‹</span>
+      {% endif %}
+      {% for page_number in paginator.page_range %}
+        {% if page_number == page_obj.number %}
+          <span class="pagination-page is-current" aria-current="page">{{ page_number }}</span>
+        {% else %}
+          <a class="pagination-page" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_number }}">{{ page_number }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a class="pagination-arrow" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Следующая страница">›</a>
+      {% else %}
+        <span class="pagination-arrow is-disabled" aria-hidden="true">›</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+  <div class="items-mobile-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> На телефоне каждая позиция показана отдельной карточкой.</div>
+</section>
+
+<div class="bottom-grid">
+  <section class="panel payer-panel">
+    <div class="panel-heading"><div><h2>Реквизиты покупателя</h2><p>Плательщик по заявке</p></div><span class="payer-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V8l7-4 7 4v12M9 11v2M15 11v2M9 16v1M15 16v1"/></svg></span></div>
+    <div class="payer-name">{{ order.payer.name }}</div>
+    <div class="requisites-grid">
+      <div><span>ИНН</span><strong>{{ order.payer.inn }}</strong></div>
+      <div><span>КПП</span><strong>{{ order.payer.kpp }}</strong></div>
+      <div class="requisite-wide"><span>Юридический адрес</span><strong>{{ order.payer.address }}</strong></div>
+      <div class="requisite-wide"><span>Электронная почта</span><strong><a href="mailto:{{ order.payer.email }}">{{ order.payer.email }}</a></strong></div>
+    </div>
+    {% if is_fictional %}<div class="fictional-warning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg> Вымышленные учебные реквизиты — не для реальных платежей.</div>{% endif %}
+  </section>
+
+  <section class="panel invoice-panel" id="documents">
+    <div class="panel-heading"><div><h2>Счёт на оплату</h2><p>Документ по заявке № {{ order.number }}</p></div><span class="invoice-file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 13h6M9 16h4"/></svg></span></div>
+    {% if invoice_available %}
+      <div class="invoice-document-row"><span class="pdf-icon">PDF</span><div class="invoice-document-copy"><strong>{{ order.invoice.number }}</strong><span>Учебный счёт по заявке № {{ order.number }} · PDF</span></div><span class="file-ready"><span></span> Готов</span></div>
+      <a class="button button-primary invoice-download" href="{% url 'cabinet:download_invoice' order.number %}?scenario={{ scenario_key }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m-4-4 4 4 4-4M5 17v3h14v-3"/></svg> Скачать счёт PDF</a>
+      <p class="invoice-caption">В документ включены только девять подобранных позиций. {% if partial_order_created %}Десятая позиция вынесена в дополнительную заявку № {{ supplementary_number }} и не создаёт обязательства к покупке.{% else %}Десятая позиция не включена в счёт.{% endif %}</p>
+    {% else %}
+      <div class="invoice-waiting-state">
+        <span class="invoice-waiting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M9 13h6M9 16h4"/></svg></span>
+        <div><strong>Счёт ещё не выставлен</strong><p>{% if waiting_full %}Сначала завершим подбор всех позиций и подготовим единое предложение. До этого оплачивать ничего не нужно.{% elif buyer_decision_required %}Выберите вариант оформления выше. Счёт появится после согласования выбранного состава заказа.{% else %}После согласования предложения менеджер оформит счёт. Готовый PDF появится здесь.{% endif %}</p></div>
+      </div>
+    {% endif %}
+    <div class="payment-status-line"><span>Оплата</span><strong class="payment-status-text"><span class="payment-dot payment-dot-amber"></span>{% if invoice_available %}Не оплачено{% else %}Счёт не выставлен{% endif %}</strong></div>
+  </section>
+</div>
+
+<div class="demo-disclaimer">Демонстрационный интерфейс. Все организации, реквизиты и документы вымышлены. Не используйте этот счёт для реальной оплаты.</div>
+{% endblock %}

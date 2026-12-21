@@ -1,0 +1,60 @@
+{% extends "manager/base.html" %}
+{% load cabinet_format %}
+
+{% block title %}Рабочий стол · Кабинет менеджера{% endblock %}
+{% block topbar_label %}Рабочий стол{% endblock %}
+
+{% block content %}
+<div class="page-heading manager-page-heading">
+  <div>
+    <div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <h1>Здравствуйте, {{ current_manager.full_name|truncatewords:2 }}</h1>
+    <p class="page-lead">Здесь собраны заявки, задачи и последние события, требующие вашего внимания.</p>
+  </div>
+  <div class="manager-heading-actions"><span class="heading-meta"><span class="heading-meta-dot"></span> {{ current_manager.position }}</span><a class="button button-primary" href="{% url 'manager_portal:request_list' %}?scope=free">Найти заявку <span>→</span></a></div>
+</div>
+
+<section class="stats-grid manager-stats-grid" aria-label="Сводка по работе">
+  <article class="stat-card"><div class="stat-topline"><span>Свободные заявки</span><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span></div><div class="stat-value">{{ free_request_count }}</div><div class="stat-caption">Можно взять в работу</div></article>
+  <article class="stat-card"><div class="stat-topline"><span>Мои заявки</span><span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span></div><div class="stat-value">{{ my_request_count }}</div><div class="stat-caption">Закреплены за вами</div></article>
+  <article class="stat-card"><div class="stat-topline"><span>Требуют внимания</span><span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16.5h.01"/></svg></span></div><div class="stat-value">{{ attention_count }}</div><div class="stat-caption">Ожидают решения или контроля</div></article>
+  <article class="stat-card"><div class="stat-topline"><span>Ожидают оплаты</span><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span></div><div class="stat-value">{{ payment_count }}</div><div class="stat-caption">Счёт выставлен, оплата не отмечена</div></article>
+</section>
+
+<div class="manager-dashboard-grid">
+  <section class="panel manager-dashboard-main">
+    <div class="panel-heading"><div><h2>Мои задачи</h2><p>Заявки, по которым стоит выполнить следующее действие</p></div><a class="text-link" href="{% url 'manager_portal:my_requests' %}">Все мои заявки →</a></div>
+    {% if tasks %}
+      <div class="manager-task-list">
+        {% for task in tasks %}
+          <a class="manager-task-row" href="{% url 'manager_portal:request_detail' task.number %}">
+            <span class="manager-task-icon {% if task.payment_status == 'pending' %}is-amber{% else %}is-blue{% endif %}"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3"/></svg></span>
+            <span class="manager-task-copy"><strong>Заявка №{{ task.number }}</strong><small>{{ task.customer_name }}</small></span>
+            <span class="manager-task-status">{% if task.payment_status == 'pending' %}Проверить оплату{% elif task.stage == 'decision_required' %}Ожидается решение{% elif task.stage == 'matching' %}Продолжить подбор{% elif task.stage == 'preparing_shipment' %}Подготовить отгрузку{% elif task.stage == 'shipped' %}Проверить доставку{% else %}Проверить заявку{% endif %}</span>
+            <svg class="manager-row-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}<div class="manager-empty-state">Пока нет задач. Вы можете взять свободную заявку в работу.</div>{% endif %}
+    <div class="manager-panel-footer"><a class="button button-secondary" href="{% url 'manager_portal:request_list' %}?scope=free">Посмотреть свободные заявки</a></div>
+  </section>
+
+  <section class="panel manager-dashboard-side">
+    <div class="panel-heading"><div><h2>Последние действия</h2><p>Обновления по всем заявкам</p></div><a class="text-link" href="{% url 'manager_portal:history' %}">История →</a></div>
+    <div class="manager-mini-timeline">
+      {% for event in recent_events %}
+        <div class="manager-mini-event"><span class="manager-event-dot"></span><div><strong>{{ event.title }}</strong><p>{{ event.request.customer_name }} · №{{ event.request.number }}</p><time>{{ event.created_at|date:"d.m.Y, H:i" }}{% if event.actor %} · {{ event.actor.initials }}{% endif %}</time></div></div>
+      {% empty %}<div class="manager-empty-state">Событий пока нет.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel manager-latest-panel">
+  <div class="panel-heading"><div><h2>Последние заявки</h2><p>Новые и недавно обновлённые обращения покупателей</p></div><a class="button button-secondary" href="{% url 'manager_portal:request_list' %}">Все заявки</a></div>
+  <div class="manager-table-wrap"><table class="manager-table"><thead><tr><th>ЗАЯВКА</th><th>ПОКУПАТЕЛЬ</th><th>ЭТАП</th><th>ОТВЕТСТВЕННЫЙ</th><th>СУММА</th><th></th></tr></thead><tbody>
+  {% for item in latest_requests %}
+    <tr><td><a class="manager-number-link" href="{% url 'manager_portal:request_detail' item.number %}">№{{ item.number }}</a></td><td><strong>{{ item.customer_name }}</strong><small>{{ item.matched_items }} из {{ item.total_items }} позиций</small></td><td><span class="status-pill {% if item.stage == 'invoice_issued' or item.stage == 'shipped' or item.stage == 'delivered' %}status-pill-blue{% elif item.stage == 'decision_required' or item.stage == 'matching' %}status-pill-amber{% else %}status-pill-neutral{% endif %}"><span></span>{{ item.get_stage_display }}</span></td><td>{% if item.responsible_manager %}{{ item.responsible_manager.full_name }}{% else %}<span class="muted-text">Не назначен</span>{% endif %}</td><td>{% if item.amount_kopecks != None %}{{ item.amount_kopecks|rubles }}{% else %}<span class="muted-text">Уточняется</span>{% endif %}</td><td><a class="icon-action" href="{% url 'manager_portal:request_detail' item.number %}" aria-label="Открыть заявку">→</a></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
