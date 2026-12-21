@@ -6,8 +6,10 @@ on:
     branches: [main]
 
 jobs:
-  checks:
+  tests:
+    name: Code checks and tests
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,17 +31,3 @@ jobs:
 
       - name: Tests
         run: pytest
-
-      - name: Build Docker image
-        run: docker build -t buyer-cabinet:${{ github.sha }} .
-
-  deploy:
-    needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    env:
-      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-    steps:
-      - name: Trigger Render deployment
-        if: env.RENDER_DEPLOY_HOOK_URL != ''
-        run: curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK_URL"
