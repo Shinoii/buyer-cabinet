@@ -7,12 +7,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only-change-me")
 DEBUG = os.getenv("DEBUG", "0").lower() in {"1", "true", "yes", "on"}
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if host.strip()]
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+RENDER_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+
+allowed_hosts = {
+    "localhost",
+    "127.0.0.1",
+    "testserver",
+}
+
+if RENDER_HOSTNAME:
+    allowed_hosts.add(RENDER_HOSTNAME)
+
+allowed_hosts.update(
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+)
+
+ALLOWED_HOSTS = sorted(allowed_hosts)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
