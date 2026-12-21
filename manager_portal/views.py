@@ -15,10 +15,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from manager_portal.models import (
     ManagedItem,
+    ManagedRequest,
     Manager,
     ManagerDocument,
     ManagerEvent,
-    ManagedRequest,
 )
 from manager_portal.services.assignments import (
     begin_offer_revision,

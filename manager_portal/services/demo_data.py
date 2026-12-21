@@ -10,13 +10,12 @@ from decimal import Decimal
 from django.utils import timezone
 
 from cabinet.data_access import load_order_data
-
 from manager_portal.models import (
     ManagedItem,
+    ManagedRequest,
     Manager,
     ManagerDocument,
     ManagerEvent,
-    ManagedRequest,
 )
 
 MANAGERS = (

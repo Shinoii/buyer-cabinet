@@ -1,6 +1,6 @@
 from copy import deepcopy
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
@@ -16,8 +16,8 @@ from .scenarios import (
     DEFAULT_SCENARIO,
     PROCESS_STEPS,
     SCENARIO_ALIASES,
-    SCENARIOS,
     SCENARIO_CHOICES,
+    SCENARIOS,
 )
 from .services.workflow import (
     choose_partial_order,

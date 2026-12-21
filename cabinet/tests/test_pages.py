@@ -374,7 +374,10 @@ class TestBuyerCabinetPages(TestCase):
         response = self.client.get(self.additional_url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '<details class="request-history-details">', html=True)
+        self.assertContains(
+            response,
+            '<details class="request-history-details">'
+        )
         self.assertContains(response, "История дополнительной заявки")
 
     def test_request_detail_shows_nine_matched_positions_and_pending_item(self):
